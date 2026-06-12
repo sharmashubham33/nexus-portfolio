@@ -1,0 +1,294 @@
+/* ============================================================
+   GLOBAL — reset, tokens, layout layers, motion safety.
+   ============================================================ */
+
+:root {
+  /* deep-space palette */
+  --bg-0: #02030a;
+  --bg-1: #06061a;
+  --bg-2: #0a0a1f;
+  --ink: #eaf6ff;
+  --muted: #8a99c4;
+  --muted-dim: #5a678f;
+
+  /* accents */
+  --cyan: #34e7ff;
+  --violet: #b46bff;
+  --magenta: #ff4fd8;
+  --amber: #ffd166;
+  --green: #5dff9f;
+
+  /* glass */
+  --glass: rgba(11, 16, 40, 0.5);
+  --glass-strong: rgba(10, 14, 34, 0.72);
+  --glass-border: rgba(96, 150, 255, 0.2);
+  --glass-border-hot: rgba(52, 231, 255, 0.5);
+
+  /* type */
+  --font-display: "Orbitron", system-ui, sans-serif;
+  --font-head: "Space Grotesk", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --shadow-glow: 0 0 40px rgba(52, 231, 255, 0.18);
+  --maxw: 1180px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  font-family: var(--font-head);
+  background:
+    radial-gradient(1200px 800px at 78% -8%, rgba(180, 107, 255, 0.16), transparent 60%),
+    radial-gradient(1000px 700px at 12% 12%, rgba(52, 231, 255, 0.12), transparent 55%),
+    radial-gradient(900px 900px at 50% 120%, rgba(255, 79, 216, 0.1), transparent 60%),
+    linear-gradient(180deg, var(--bg-0), var(--bg-1) 45%, var(--bg-0));
+  background-attachment: fixed;
+  color: var(--ink);
+  line-height: 1.6;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+#root {
+  position: relative;
+  z-index: 1;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+  border: none;
+  background: none;
+  color: inherit;
+}
+
+::selection {
+  background: rgba(52, 231, 255, 0.3);
+  color: #fff;
+}
+
+/* ---- layers ---------------------------------------------- */
+
+/* fixed full-screen WebGL cosmos behind everything */
+.scene-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  /* pointer events ON so the constellation is draggable in open space */
+  touch-action: pan-y;
+}
+
+.scene-layer canvas {
+  display: block;
+}
+
+/* faint vignette + scanline veil that sits between canvas and HUD */
+.veil {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 90% at 50% 50%, transparent 55%, rgba(2, 3, 10, 0.55) 100%);
+  mix-blend-mode: multiply;
+}
+
+.veil::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(255, 255, 255, 0.018) 0px,
+    rgba(255, 255, 255, 0.018) 1px,
+    transparent 2px,
+    transparent 4px
+  );
+  opacity: 0.5;
+}
+
+/* the scrolling HUD; transparent so cosmos shows through.
+   pointer-events none here, re-enabled on interactive children. */
+.hud {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  pointer-events: none;
+}
+
+.hud a,
+.hud button,
+.hud .interactive,
+.panel {
+  pointer-events: auto;
+}
+
+/* custom cursor */
+.cursor-dot,
+.cursor-ring {
+  position: fixed;
+  top: 0;
+  left: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 9999;
+  mix-blend-mode: screen;
+  will-change: transform;
+}
+
+.cursor-dot {
+  width: 7px;
+  height: 7px;
+  background: var(--cyan);
+  box-shadow: 0 0 12px var(--cyan);
+}
+
+.cursor-ring {
+  width: 34px;
+  height: 34px;
+  border: 1px solid rgba(52, 231, 255, 0.55);
+  transition: width 0.18s ease, height 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+}
+
+.cursor-ring.hot {
+  width: 54px;
+  height: 54px;
+  border-color: var(--magenta);
+  background: rgba(255, 79, 216, 0.08);
+}
+
+@media (hover: none), (pointer: coarse) {
+  .cursor-dot,
+  .cursor-ring {
+    display: none;
+  }
+}
+
+/* ---- intro loader ---------------------------------------- */
+.loader {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(800px 600px at 50% 40%, rgba(52, 231, 255, 0.08), transparent 60%),
+    var(--bg-0);
+  transition: opacity 0.8s ease, visibility 0.8s ease;
+}
+
+.loader.done {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.loader__inner {
+  width: min(420px, 80vw);
+  text-align: center;
+}
+
+.loader__mark {
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: 0.5em;
+  font-size: 1.1rem;
+  color: var(--cyan);
+  text-shadow: 0 0 24px rgba(52, 231, 255, 0.6);
+  padding-left: 0.5em;
+}
+
+.loader__sub {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--muted);
+  margin-top: 0.9rem;
+  letter-spacing: 0.18em;
+}
+
+.loader__bar {
+  margin-top: 1.4rem;
+  height: 2px;
+  background: rgba(96, 150, 255, 0.15);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.loader__fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--cyan), var(--violet), var(--magenta));
+  box-shadow: 0 0 14px rgba(52, 231, 255, 0.7);
+}
+
+/* ---- shared section scaffold ----------------------------- */
+section.deck {
+  position: relative;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  padding: clamp(5rem, 12vh, 9rem) clamp(1.2rem, 5vw, 4rem);
+}
+
+.deck__wrap {
+  width: 100%;
+  max-width: var(--maxw);
+  margin: 0 auto;
+}
+
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--cyan);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.eyebrow::before {
+  content: "";
+  width: 26px;
+  height: 1px;
+  background: linear-gradient(90deg, var(--cyan), transparent);
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-head);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+}
+
+/* reduced motion: kill transitions/animations, instant scroll */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
